@@ -70,6 +70,15 @@ describe("htmz-nav", () => {
         assert.equal(doc.title, "B")
     })
 
+    test("puts the next page's body content in this page's body, not a second body", async () => {
+        let done = navigated()
+        click("#to-b")
+        await done
+
+        assert.equal(doc.querySelectorAll("body").length, 1)
+        assert.equal(doc.querySelector("body > #main")!.textContent, "page b")
+    })
+
     test("keeps the htmz iframe", async () => {
         let frame = doc.querySelector("iframe[name=htmz]")
         let done = navigated()
@@ -77,6 +86,23 @@ describe("htmz-nav", () => {
         await done
 
         assert.equal(doc.querySelector("iframe[name=htmz]"), frame)
+    })
+
+    test("keeps what the page added to an element marked data-hz-keep", async () => {
+        // As new-app-notifier (@jon49/sw) puts its update link in #sw-message,
+        // which every page renders empty.
+        let keep = `<div id=sw-message data-hz-keep></div>`
+        pages["/web/a"] = page("A", "page a").replace("<nav>", keep + "<nav>")
+        pages["/web/b"] = page("B", "page b").replace("<nav>", keep + "<nav>")
+        show("/web/a")
+        doc.querySelector("#sw-message")!.innerHTML = `<a id=update href="#">Update</a>`
+        let link = doc.querySelector("#update")
+        let done = navigated()
+        click("#to-b")
+        await done
+
+        assert.equal(doc.querySelector("#main")!.textContent, "page b")
+        assert.equal(doc.querySelector("#update"), link)
     })
 
     test("back loads the earlier page the same way", async () => {

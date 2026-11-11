@@ -17,6 +17,10 @@ import { Idiomorph } from "idiomorph"
 // response that isn't an HTML page, is loaded normally instead: inline scripts
 // in a morphed page wouldn't run.
 //
+// An element marked data-hz-keep, and in both pages, keeps what this page has
+// in it, e.g. #sw-message, where new-app-notifier (@jon49/sw) puts its update
+// link into a box every page renders empty.
+//
 // After each change it signals hz:completed with { navigation: true }, so
 // _load actions run as after any swap; listeners that only care about the
 // user's edits can skip it.
@@ -105,10 +109,15 @@ async function go(url: string, push: boolean, scrollY = 0) {
     if (mine) mine.setAttribute("content", meta.getAttribute("content") ?? "")
   }
   copyAttributes(doc.body, document.body)
-  Idiomorph.morph(document.body, doc.body, {
+  // The body's children, not the body: given one element, the innerHTML
+  // style makes it the only child, which would nest a second <body>.
+  Idiomorph.morph(document.body, Array.from(doc.body.childNodes), {
     morphStyle: "innerHTML",
-    // Keep the htmz iframe, which htmz adds to the page after it loads.
-    callbacks: { beforeNodeRemoved: node => !(node instanceof HTMLIFrameElement && node.name === "htmz") },
+    callbacks: {
+      // Keep the htmz iframe, which htmz adds to the page after it loads.
+      beforeNodeRemoved: node => !(node instanceof HTMLIFrameElement && node.name === "htmz"),
+      beforeNodeMorphed: node => !(node instanceof Element && node.hasAttribute("data-hz-keep")),
+    },
   })
 
   let hash = new URL(finalUrl).hash.slice(1)
