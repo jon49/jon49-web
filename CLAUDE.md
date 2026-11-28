@@ -20,6 +20,24 @@ Target is `es2024` with `webworker` + `DOM` libs — code may run in either a wi
 
 ## Architecture
 
+There are two generations of modules here. `lib/app/` (below, "Apps that render in the browser") is what ../soccer and ../weight use now; the rest is the older server-driven (service-worker-rendered) system, which other apps may still import, so keep it working.
+
+### Apps that render in the browser (`lib/app/`)
+
+An app's pages render in the page from IndexedDB; its service worker (`@jon49/sw/app-worker.js`) only caches files, serves the shell and syncs. Unlike the older modules these export functions (they still wire up document listeners when imported).
+
+- `router.ts` — `start({ routes, title, header, beforeRender })` takes over links, back/forward and draws the page the address names into `<main id=main data-root>` (and `<header id=header>`); `navigate(href)`, `refresh()`. A page module exports `default { render({ query, url }) => { title, main }, actions, refresh? }` (`page.ts`). `refresh()` is queued after the current action, so an action must not await it.
+- `action.ts` — the `_click` / `_change` / `_input` / `_submit` / `_load` dispatcher. Names resolve on the element's `app`, then the nearest `[data-root]`'s (the page's actions), then `globalActions` (`window.app`). Actions run one at a time in order; `immediate(fn)` ones run as the event fires (e.g. `confirm`). Returned/rejected strings are toasted; `app:done` fires after each. `_load` runs once per element (the attribute is removed); a returned `{ disconnectedCallback }` runs when it leaves the page.
+- `dom.ts` — no diffing: `replace(...views)` by top-level id, `append`/`prepend`/`before`/`after`, `fill`, `remove`, `toast`, `text` (joins html-template-tag-stream output).
+- `worker.ts` — `call(op, ...args)` to the service worker over a MessageChannel, typed per app with `Call<Ops>`; `authFetch` through the worker's built-in "fetch".
+- `update.ts` — `registerServiceWorker(dev)` (module `/web/sw.ts` in dev, classic `/web/sw.js` in a build) and the "update your app" link in `#sw-message`.
+- `auto-sync.ts` — `startAutoSync({ sync, skip, changed })`: once per session, and debounced after each `db:changed`.
+- `auth-page.js` — the script of an app's login/register/password pages (plain HTML outside the worker): posts the forms as JSON to ImageBase, keeps the tokens in idb-keyval's store, `/login?logout`.
+
+These modules import each other with `.js` extensions (the apps' `tsc` maps them to `.ts`), so `node --experimental-strip-types` can't load them directly; the tests in `test/` cover the older modules.
+
+### The server-driven modules
+
 These modules form a lightweight, server-driven UI system. The two pillars are the **action dispatcher** and the **htmz iframe swap mechanism**, tied together by the `hz:completed` event.
 
 ### Action dispatcher (`_action.ts` + `app-actions.ts`)
