@@ -33,6 +33,8 @@ function routeOf(url: URL): Load | undefined {
 }
 
 let current: Page<any> | undefined
+// The address of the page on screen, without its hash.
+let drawn: string | undefined
 // Each render takes a number; only the latest one is put on the page.
 let latest = 0
 
@@ -76,6 +78,7 @@ async function render(url: URL, scrollY: number | null) {
     if (n !== latest) return
 
     current = page
+    drawn = sansHash(url)
     for (let { name } of Array.from(document.body.attributes)) document.body.removeAttribute(name)
     document.title = options.title ? options.title(title) : title
     let headerEl = $("header")
@@ -87,6 +90,17 @@ async function render(url: URL, scrollY: number | null) {
     // As a new document would (innerHTML doesn't).
     mainEl.querySelector<HTMLElement>("[autofocus]")?.focus()
 
+    scrollTo(url, scrollY)
+    // The first time, for timing scripts.
+    if (!performance.getEntriesByName("app:page").length) performance.mark("app:page")
+    document.dispatchEvent(new CustomEvent("app:page", { detail: { url: url.href } }))
+}
+
+function sansHash(url: URL) {
+    return url.origin + url.pathname + url.search
+}
+
+function scrollTo(url: URL, scrollY: number | null) {
     if (scrollY != null) {
         window.scrollTo(0, scrollY)
     } else if (url.hash) {
@@ -94,9 +108,6 @@ async function render(url: URL, scrollY: number | null) {
     } else {
         window.scrollTo(0, 0)
     }
-    // The first time, for timing scripts.
-    if (!performance.getEntriesByName("app:page").length) performance.mark("app:page")
-    document.dispatchEvent(new CustomEvent("app:page", { detail: { url: url.href } }))
 }
 
 // Opens the app's page at `href`, as a link to it would.
@@ -154,13 +165,24 @@ export function start<V extends PageView>(o: RouterOptions<V>) {
         if (!routeOf(url)) return
         // A link to a part of this page.
         let here = new URL(location.href)
-        if (url.hash && url.pathname === here.pathname && url.search === here.search) return
+        // The browser scrolls to it; remember where this entry was for back.
+        if (url.hash && sansHash(url) === sansHash(here)) {
+            saveScroll()
+            return
+        }
         e.preventDefault()
         navigate(url.href)
     })
 
     window.addEventListener("popstate", () => {
-        render(new URL(location.href), history.state?.scrollY ?? 0)
+        let url = new URL(location.href)
+        // A link to a part of this page, or back and forward between its parts:
+        // the page is already drawn, only the place on it changes.
+        if (sansHash(url) === drawn) {
+            scrollTo(url, history.state?.scrollY ?? null)
+            return
+        }
+        render(url, history.state?.scrollY ?? 0)
     })
 
     return render(new URL(location.href), null)
