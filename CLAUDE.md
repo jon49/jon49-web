@@ -20,7 +20,7 @@ An app's pages render in the page from IndexedDB; its service worker (`@jon49/sw
 - `dom.ts` — no diffing: `replace(...views)` by top-level id, `append`/`prepend`/`before`/`after`, `fill`, `remove`, `toast`, `text` (joins html-template-tag-stream output).
 - `auth.ts` — the login tokens in idb-keyval's store (`auth_token`, `refresh_token`, `csrf_token`, `loggedIn`; `auth-page.js` writes them) and `authFetch`, which refreshes the token once on a 401 (a network error is status 0, `OFFLINE_STATUS`).
 - `sync-queue.ts` — `afterSync(f)`: the app's sync and its other calls to the server run one at a time, so a sync can't run over another, or write its data back after the device was cleared.
-- `update.ts` — `registerServiceWorker(dev)` (module `/web/sw.ts` in dev, classic `/web/sw.js` in a build) and the "update your app" link in `#sw-message`.
+- `update.ts` — `registerServiceWorker(dev)` (module `/web/sw.ts` in dev, classic `/web/sw.js` in a build) and the "update your app" link in `#swMessage`.
 - `auto-sync.ts` — `startAutoSync({ sync, skip, changed })`: once per session, and debounced after each `db:changed`.
 - `auth-page.js` — the script of an app's login/register/password pages (plain HTML outside the worker): posts the forms as JSON to ImageBase, keeps the tokens in idb-keyval's store, `/login?logout`.
 

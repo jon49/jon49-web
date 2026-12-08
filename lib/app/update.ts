@@ -1,5 +1,5 @@
 // Registers the app's service worker, and when a new version of it is
-// installed and waiting, shows a link in #sw-message that switches to it; the
+// installed and waiting, shows a link in #swMessage that switches to it; the
 // page then reloads.
 // https://deanhume.com/displaying-a-new-version-available-progressive-web-app/
 let reloading = false
@@ -12,7 +12,7 @@ navigator.serviceWorker?.addEventListener("controllerchange", () => {
 })
 
 function offer(worker: ServiceWorker) {
-    let box = document.getElementById("sw-message")
+    let box = document.getElementById("swMessage")
     if (!box || box.firstChild) return
     box.innerHTML = `<div class=inline><a id=skipWaiting href="#">Click here to update your app.</a></div>`
     box.querySelector("a")!.addEventListener("click", (e) => {
