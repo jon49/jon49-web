@@ -1,7 +1,7 @@
 {
   "name": "@jon49/web",
   "version": "0.13.0",
-  "description": "The page side of apps whose pages render in the browser.",
+  "description": "The page side of apps whose pages render in the browser, and the build's html template compactor.",
   "type": "module",
   "files": [
     "lib"
@@ -15,7 +15,8 @@
     "./app/router.js": "./lib/app/router.ts",
     "./app/sync-queue.js": "./lib/app/sync-queue.ts",
     "./app/update.js": "./lib/app/update.ts",
-    "./auth-page.js": "./lib/auth-page.js"
+    "./auth-page.js": "./lib/auth-page.js",
+    "./compact-html.js": "./lib/compact-html.js"
   },
   "scripts": {
     "check": "tsc"
@@ -35,9 +36,7 @@
   },
   "homepage": "https://github.com/jon49/jon49-web#readme",
   "dependencies": {
-    "idb-keyval": "^6.2.2"
-  },
-  "devDependencies": {
+    "idb-keyval": "^6.2.2",
     "typescript": "^6.0.3"
   }
 }

@@ -11,7 +11,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `npm run check` (`tsc`) — type-checks `lib/` and emits declarations only (`emitDeclarationOnly`, `outDir: ./dist`). `dist/` and `node_modules/` are gitignored. `tsconfig.json` enforces strictness (`strict`, `noUnusedLocals`, `noUnusedParameters`, `noImplicitReturns`, `noFallthroughCasesInSwitch`); there is no lint.
 - There are no tests here: the apps' e2e tests (`npm run e2e` in ../soccer and ../weight) cover these modules.
 
-## Architecture (`lib/app/`, `lib/auth-page.js`)
+## Architecture (`lib/app/`, `lib/auth-page.js`, `lib/compact-html.js`)
 
 An app's pages render in the page from IndexedDB; its service worker (`@jon49/sw/app-worker.js`) only caches files and serves the shell. The page syncs and calls the server itself. The modules export functions (some also wire up document listeners when imported).
 
@@ -23,6 +23,7 @@ An app's pages render in the page from IndexedDB; its service worker (`@jon49/sw
 - `update.ts` — `registerServiceWorker(dev)` (module `/web/sw.ts` in dev, classic `/web/sw.js` in a build) and the "update your app" link in `#swMessage`.
 - `auto-sync.ts` — `startAutoSync({ sync, skip, changed })`: once per session, and debounced after each `db:changed`.
 - `auth-page.js` — the script of an app's login/register/password pages (plain HTML outside the worker): posts the forms as JSON to ImageBase, keeps the tokens in idb-keyval's store, `/login?logout`.
+- `compact-html.js` — not page code: the apps' Vite plugin (first in `plugins`) that takes the whitespace out from between the tags of every `` html`...` `` template in their `src/`, the way JSX does (from ../timer's html-tag-timer). It parses each file by its extension (a `.ts` file read as TSX takes `<T>x` for a tag). `compact-html-print.js` prints what a file becomes. It's the one module that runs in Node, and the reason `typescript` is a dependency.
 
 These modules import each other with `.js` extensions (the apps' `tsc` and Vite map them to `.ts`).
 
