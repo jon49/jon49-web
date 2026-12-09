@@ -87,10 +87,14 @@ async function render(url: URL, scrollY: number | null) {
     mainEl.app = page?.actions
     mainEl.innerHTML = main
     runLoads()
-    // As a new document would (innerHTML doesn't).
-    mainEl.querySelector<HTMLElement>("[autofocus]")?.focus()
 
     scrollTo(url, scrollY)
+    // As a new document would (innerHTML doesn't), after the scroll above so
+    // the field is brought into view; not when going back to a saved place
+    // or to the link's #id.
+    mainEl
+        .querySelector<HTMLElement>("[autofocus]")
+        ?.focus({ preventScroll: scrollY != null || !!url.hash })
     // The first time, for timing scripts.
     if (!performance.getEntriesByName("app:page").length) performance.mark("app:page")
     document.dispatchEvent(new CustomEvent("app:page", { detail: { url: url.href } }))
